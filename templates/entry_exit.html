@@ -1,0 +1,40 @@
+{% extends 'base.html'%}
+{% block content%}
+<h2> Vehicle Entry/Exit</h2>
+
+<form method ="POST">
+    <label>Vehicle Number:</label>
+    <input type = "text" name = "vehicle_number" required>
+    <button type = "submit" name = "action" value = "entry">Enter</button>
+    <button type = "submit" name = "action" value = "exit">Exit</button>
+</form>
+
+<h3>Currently Parked Vehicle</h3>
+<ul>
+    {%for v in parked%}
+        <li>{{v.vehicle_number}} - Entered at {{v.entry_time}}</li>
+    {% endfor %}
+
+</ul>
+<hr>
+<h3> Exited Vehicles </h3>
+<ul>
+    {% for v in exited %}
+       <li>{{v.vehicle_number}}-Duration : {{v.duration}}</li>
+    {% endfor %}
+</ul>
+<hr>
+<h3>Slot Status</h3>
+<ul>
+    {% for slot in slots%}
+       <li>
+        Slot{{slot.slot_id}}-
+        {% if slot.occupied %}
+          Occupied by {{slot.vehicle_number}}
+        {% else %}
+           free
+        {% endif %}
+       </li>
+      {% endfor %}
+</ul>
+{% endblock %}
