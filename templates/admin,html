@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2> Admin Panel </h2>
+
+<table border = "1">
+    <tr>
+        <th>Vehicle Number </th>
+        <th> Entry Time </th>
+        <th> Exit Time </th>
+        <th> Duration </th>
+        <th> Slot </th>
+    </tr>
+    {% for v in records %}
+    <tr>
+        <td> {{ v.vehicle_number }}</td>
+        <td> {{v.entry_time }} </td>
+        <td> {{ v.exit_time or 'Still Parked'}}</td>
+        <td>{{v.duration or '-'}} </td>
+        <td>{{v.slot_id}}</td>
+    </tr>
+    {% endfor %}
+</table>
+<form method = "POST" action = "{{ url_for('reset_records')}}"
+  <button type = "submit">Reset All Data </button>
+</form>
+{% endblock %}

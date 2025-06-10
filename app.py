@@ -45,6 +45,14 @@ def entry_exit():
     parked = [v for v in vehicle_records if v['exit_time'] is None]
     exited = [v for v in vehicle_records if v['exit_time'] is not None]
     return render_template('entry_exit.html',parked = parked , exited = exited,slots = slots)
+def admin():
+    return render_template('admin.html',records = vehicle_records)
+def reset_records():
+    vehicle_records.clear()
+    for slot in slots:
+        slot["occupied"] = False
+        slot["vehicle _number"]= None
+    return redirect(url_for('admin'))
 if __name__ =='__main__':
     app.run(debug = True)
             
