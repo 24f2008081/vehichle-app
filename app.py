@@ -1,7 +1,12 @@
 from flask import Flask , render_template,request,redirect,url_for
+from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
+from create_db import Vehicle
 
 app = Flask(__name__)
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///parking.db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+db = SQLAlchemy(app)
 vehicle_records = []
 total_slots = 10
 slots =[{"slot_id":i+1,"occupied":False,"vehicle_number":None}for i in range(total_slots)]
@@ -27,19 +32,23 @@ def entry_exit():
                        "duration":None,
                        "slot_id" : assigned_slot
             }
+          db.session.add(vehicle)
+          db.session.commit()
           vehicle_records.append(vehicle)
               
         elif action == 'exit':
-            for v in vehicle_records :
-                if v['vehicle_number'] == vehicle_number and v['exit_time'] is None:
-                   v['exit_time'] = now
-                   v['duration'] = now -v['entry_time']
-                   for slot in slots:
+            vehicle = Vehicle.query.filter_by(vehicle_number = vehicle_number,exit_time=None).first()
+            if vehicle:
+                vehicle.exit_time = now
+                vehicle.duration = str(now - vehicle.entry_time)
+                
+            
+                for slot in slots:
                        if slot["vehicle_number"]==vehicle_number:
                            slot["occupied"] = False
                            slot["vehicle_number"] = None
                            break
-                   break
+                       
                
         return redirect(url_for('entry_exit'))
     parked = [v for v in vehicle_records if v['exit_time'] is None]
@@ -55,4 +64,8 @@ def reset_records():
     return redirect(url_for('admin'))
 if __name__ =='__main__':
     app.run(debug = True)
+    
+    
+    
+            
             

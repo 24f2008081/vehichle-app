@@ -13,9 +13,11 @@ class User(db.Model):
     
 class Vehicle(db.Model):
     id = db.Column(db.Integer,primary_key = True)
-    vehichle_number = db.Column(db.String(20),unique=True,nullable = False)
-    user_id = db.Column(db.Integer,db.ForeignKey('user.id'),nullable = False)
-    records = db.relationship('ParkingRecord',backref = 'vehicle',lazy = True)
+    vehichle_number = db.Column(db.String(20),nullable = False)
+    entry_time = db.Column(db.DateTime)
+    exit_time = db.Column(db.DateTime)
+    duration = db.Column(db.String(50))
+    slot_id = db.Column(db.String(10))
 class Parking_slot(db.Model):
     id = db.Column(db.Integer, primary_key = True)
     slot_number = db.Column(db.String(10), unique = True,nullable = False)
