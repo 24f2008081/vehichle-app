@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2> Manage Spots for {{lot.name }}</h2>
+<p>Current Total Spots: {{lotmax_spots}}</p>
+
+<form method = "POST">
+    <button type = "submit" name = "action" value = "add">Add Spot </button>
+    <button type = "submit" name = "action" value = "remove">Remove Spot</button>
+</form>
+
+<h3> All Spots:</h3>
+<ul>
+    {% for spot in lot.spots %}
+        <li> Spot {{spot.id}} - {['Occupied' if spot.status == 'O' else 'Available ']}<li>
+    {% endfor %}
+</ul>
+{% endblock %}

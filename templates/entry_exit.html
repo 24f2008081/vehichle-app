@@ -1,13 +1,38 @@
 {% extends 'base.html'%}
 {% block content%}
 <h2> Vehicle Entry/Exit</h2>
-
-<form method ="POST">
-    <label>Vehicle Number:</label>
-    <input type = "text" name = "vehicle_number" required>
-    <button type = "submit" name = "action" value = "entry">Enter</button>
-    <button type = "submit" name = "action" value = "exit">Exit</button>
+<form id="vehicleForm">
+  <label>Vehicle Number:</label>
+  <input type="text" name="vehicle_number" id="vehicleInput" required autocomplete="off">
+  <button type="button" onclick="submitAction('entry')">Enter</button>
+  <button type="button" onclick="submitAction('exit')">Exit</button>
 </form>
+
+<script>
+  function submitAction(action) {
+    const input = document.getElementById('vehicleInput');
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = "{{ url_for('entry_exit') }}";
+
+    const inputField = document.createElement('input');
+    inputField.type = 'hidden';
+    inputField.name = 'vehicle_number';
+    inputField.value = input.value;
+
+    const actionField = document.createElement('input');
+    actionField.type = 'hidden';
+    actionField.name = 'action';
+    actionField.value = action;
+
+    form.appendChild(inputField);
+    form.appendChild(actionField);
+    document.body.appendChild(form);
+    form.submit();
+  }
+</script>
+
+
 
 <h3>Currently Parked Vehicle</h3>
 <ul>

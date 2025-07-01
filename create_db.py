@@ -1,39 +1,31 @@
-from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
-app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///parking.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-db = SQLAlchemy(app)
-class User(db.Model):
-    id = db.Column(db.Integer,primary_key = True)
-    username = db.Column(db.String(50),unique = True,nullable = False)
-    password = db.Column(db.String(100),nullable = False) 
-    role = db.Column(db.String(10),nullable = False)
-    vehicles = db.relationship('Vehicle',backref='owner',lazy=True)
-    
-class Vehicle(db.Model):
-    id = db.Column(db.Integer,primary_key = True)
-    vehichle_number = db.Column(db.String(20),nullable = False)
-    entry_time = db.Column(db.DateTime)
-    exit_time = db.Column(db.DateTime)
-    duration = db.Column(db.String(50))
-    slot_id = db.Column(db.String(10))
-class Parking_slot(db.Model):
-    id = db.Column(db.Integer, primary_key = True)
-    slot_number = db.Column(db.String(10), unique = True,nullable = False)
-    status = db.Column(db.String(10), nullable = False)
-    
 
-class ParkingRecord(db.Model):
-    id = db.Column(db.Integer,primary_key  = True)
-    vehicle_id = db.Column(db.Integer,db.ForeignKey('vehicle.id'),nullable = False)
-    slot_id = db.Column(db.Integer,db.ForeignKey('parking_slot.id'),nullable = False)
-    entry_time = db.Column(db.DateTime)
-    exit_time = db.Column(db.DateTime)
-    slot = db.relationship('Parking_slot')
-if __name__ == '__main__' :
-    with app.app_context():
+from db_setup import app, db
+from models import User,ParkingLot,ParkingSpot
+
+with app.app_context():
         db.create_all()
-        print("Database and tables created successfully")
+        
     
-    
+        if not User.query.filter_by(username='admin').first():
+            admin = User(username = 'admin', password = 'admin123' , role = 'admin')
+            db.session.add(admin) 
+            db.session.commit()
+            print("Admin user created")
+        if not ParkingLot.query.first():
+            lot = ParkingLot(
+                name = "City Center Lot",
+                address = "Main Road, Block A",
+                pin_code= "123456",
+                max_spots = 5,
+                price_per_hour= 20.0
+                
+            )
+            db.session.add(lot)
+            db.session.commit()
+            print("Parking lot added")
+            
+            for i in range(1,6):
+                spot = ParkingSpot(lot_id= lot.id,status = 'A')
+                db.session.add(spot)
+            db.session.commit()
+            print("5 parking spots created")              

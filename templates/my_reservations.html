@@ -1,0 +1,22 @@
+{% extends 'base.html'%}
+{% block content %}
+<h2> My Reservation </h2>
+<ul>
+    {% for r in reservations %}
+       <li>
+          Spot: {{ r.spot.id}} |
+          Lot: {{ r.spot.lot.name}} |
+          Time In: {{ r.parking_time}} |
+          {% if r.leaving_time %}
+            Time Out: {{r.leaving_time}} |
+            Cost: ₹{{r.cost }}
+          {% else %}
+             <a href = "{{ url_for('vacate',reservation_id = r.id)}}">Vacate</a>
+          {% endif %}
+       </li>
+    {% endfor %}
+    </ul>
+    {% endblock %}
+
+
+       

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Available Parking Lots</h2>
+{% for lot in lots %}
+  <h3> {{ lot.name}} - rupees{{lot.price_per_hour}}/hr</h3>
+  <p>{{ lot.address}}({{ lot.pin_code}})</p>
+  <ul>
+    {% for spot in lot.spots %}
+      {% if spot.status == 'A' %}
+        <li>
+            Spot {{ spot.id}} - 
+            <form action = "{{ url_for('reserve_spot', spot_id = spot.id)}}"method = "post" style = "display:inline;">
+                <button type = "submit">Reserve</button>
+            </form>
+        </li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+  <hr>
+{% endfor %}
+{% endblock %}
