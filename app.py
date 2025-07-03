@@ -176,7 +176,7 @@ def manage_spots(lot_id):
         db.session.commit()
         return redirect(url_for('manage_spots', lot_id = lot_id))
     return render_template('manage_spots.html', lot = lot)
-            
+
 if __name__ =='__main__':
     app.run(debug = True)
         
