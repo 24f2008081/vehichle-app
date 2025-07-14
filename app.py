@@ -1,7 +1,7 @@
 from flask import render_template,request,redirect,url_for
 from datetime import datetime
 from db_setup import app,db
-from models import Vehicle, User , ParkingLot, Reservation,ParkingSpot
+from models import Vehicle, User , ParkingLot, Reservation,ParkingSpot,ParkingRecord
 from flask import session , flash
 
 total_slots = 10
@@ -15,23 +15,20 @@ def entry_exit():
         now = datetime.now()
         
         if action == 'entry':
-          assigned_slot = None 
-          for slot in slots:
-              if not slot["occupied"]:
-                  slot["occupied"] = True
-                  slot["vehicle_number"] = vehicle_number
-                  assigned_slot = slot["slot_id"]
-                  break
-          vehicle = Vehicle(
+          assigned_spot = ParkingSpot.query.filter_by(status='A').first()
+          if assigned_spot:
+              assigned_spot.status = 'O'
+              
+              vehicle = Vehicle(
           
                        vehicle_number = vehicle_number,
                        entry_time = now,
                        exit_time = None,
                        duration= None,
-                       slot_id =  assigned_slot
-            )
-          db.session.add(vehicle)
-          db.session.commit()
+                       slot_id =  assigned_spot.id
+               ) 
+              db.session.add(vehicle)
+              db.session.commit()
               
         elif action == 'exit':
             vehicle = Vehicle.query.filter_by(vehicle_number = vehicle_number,exit_time=None).first()
@@ -39,32 +36,54 @@ def entry_exit():
                 vehicle.exit_time = now
                 vehicle.duration = str(now - vehicle.entry_time)
                 
-            
-                for slot in slots:
-                       if slot["vehicle_number"]==vehicle_number:
-                           slot["occupied"] = False
-                           slot["vehicle_number"] = None
-                           break
+                spot = ParkingSpot.query.get(vehicle.slot_id)
+                if spot:
+                     spot.status = 'A'
                 db.session.commit()       
                
         return redirect(url_for('entry_exit'))
+    lots = ParkingLot.query.all()
+    for lot in lots:
+        lot.spots = ParkingSpot.query.filter_by(lot_id = lot.id).all()
     parked = Vehicle.query.filter_by(exit_time=None).all()
     exited = Vehicle.query.filter(Vehicle.exit_time.isnot(None)).all()
-    return render_template('entry_exit.html',parked = parked , exited = exited,slots = slots)
+    
+    return render_template('entry_exit.html',parked = parked , exited = exited,lots = lots)
+
 @app.route('/admin')
 def admin():
     if not session.get('admin_logged_in'):
-        return redirect(url_for('login'))
+        return redirect(url_for('login')) 
     records = Vehicle.query.all()
-    return render_template('admin.html',records = records)
+    lots = ParkingLot.query.all()
+    for lot in lots:
+        lot.spots = ParkingSpot.query.filter_by(lot_id = lot.id).all()
+    return render_template('admin.html', records = records , lots = lots)
+    
+    lots = ParkingLot.query.all()
+    for lot in lots:
+        lot.spots = ParkingSpot.query.filter_by(lot_id = lot.id).all()
+    return render_template('admin.html', lots = lots)
 @app.route('/reset-records' , methods = ['POST'])
 def reset_records():
+    if not session.get('admin_logged_in'):
+        return redirect(url_for('user_login'))
+    Reservation.query.delete()
+    ParkingSpot.query.delete()
     Vehicle.query.delete()
-    db.session.commit()
+    ParkingRecord.query.delete()
     
-    for slot in slots:
-        slot["occupied"] = False
-        slot["vehicle_number"]= None
+    db.session.commit()
+    lots = ParkingLot.query.all()
+    for lot in lots:
+        
+        for i in range(5):
+            new_spot = ParkingSpot(lot_id = lot.id, status= 'A')
+            db.session.add(new_spot)
+        lot.max_spots = 5
+    db.session.commit()
+            
+    flash('All records have been reset successfully!')
     return redirect(url_for('admin'))
 @app.route('/login',methods = ['GET','POST'])
 def login():
@@ -107,10 +126,12 @@ def user_login():
         if user:
             session['user_logged_in'] = True
             session['user_id'] = user.id
+            flash("Login successful")
             return redirect(url_for('entry_exit'))
         else:
             flash('Invalid credentials')
             return render_template('user_login.html')
+            
     return render_template('user_login.html')
 @app.route('/user-logout')
 def user_logout():
@@ -133,30 +154,33 @@ def my_reservations():
 def reserve_spot(spot_id):
     if not session.get('user_logged_in'):
         return redirect(url_for('user_login'))
+    user_id = session['user_id']
     spot = ParkingSpot.query.get_or_404(spot_id)
-    if spot.status == 'A':
-        reservation = Reservation(
-            user_id = session['user_id'],
+    
+    spot.status = 'R'
+    
+    reservation = Reservation(
+            user_id = user_id,
             spot_id = spot_id,
             parking_time = datetime.now(),
             leaving_time = None,
             cost = 0
         )
-        spot.status = 'O'
-        db.session.add(reservation)
-        db.session.commit()
+        
+    db.session.add(reservation)
+    db.session.commit()
     return redirect(url_for('dashboard'))
 @app.route('/vacate/<int:reservation_id>')
 def vacate(reservation_id):
-    if not session.get('user_logged_in'):
-        return redirect(url_for('user_login'))
-    reservation= Reservation.query.get(reservation_id)
-    if reservation and reservation.leaving_time is None:
+    
+    reservation= Reservation.query.get_or_404(reservation_id)
+    if  reservation.leaving_time is None:
         reservation.leaving_time = datetime.now()
-        duration = (reservation.leaving_time - reservation.parking_time).total_seconds()/3600
-        price_per_hour = reservation.spot.lot.price_per_hour
-        reservation.cost = round(duration*price_per_hour,2)
-        reservation.spot.status = 'A'
+        duration = (datetime.now() - reservation.parking_time).total_seconds()/3600
+        reservation.cost = duration*reservation.spot.lot.price_per_hour
+        spot = ParkingSpot.query.get(reservation.spot_id)
+        if spot:
+            spot.status = 'A'
         db.session.commit()
     return redirect(url_for('my_reservations'))
 @app.route('/manage-spots/<int:lot_id>', methods = ['GET','POST'])
@@ -164,19 +188,21 @@ def manage_spots(lot_id):
     lot = ParkingLot.query.get_or_404(lot_id)
     if request.method == 'POST':
         action = request.form['action']
-        if action == ' add':
+        if action == 'add':
             new_spot = ParkingSpot(lot_id = lot_id, status = 'A')
             db.session.add(new_spot)
             lot.max_spots += 1
         elif action == 'remove':
-            spot = ParkingSpot.query.filter_by(lot_id = lot_id, status = 'A').first()
-            if spot:
-                db.session.delete(spot)
+            last_spot = ParkingSpot.query.filter_by(lot_id = lot_id).order_by(ParkingSpot.id.desc()).first()
+            if last_spot and last_spot.status == 'A':
+                db.session.delete(last_spot)
                 lot.max_spots -= 1
         db.session.commit()
         return redirect(url_for('manage_spots', lot_id = lot_id))
     return render_template('manage_spots.html', lot = lot)
-
+@app.route('/')
+def home():
+    return redirect(url_for('register'))
 if __name__ =='__main__':
     app.run(debug = True)
         

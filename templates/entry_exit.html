@@ -49,17 +49,22 @@
     {% endfor %}
 </ul>
 <hr>
-<h3>Slot Status</h3>
-<ul>
-    {% for slot in slots%}
+<h3>Slot Status by Lot</h3>
+{% for lot in lots %}
+  <h4> {{lot.name}}</h4>
+  <ul>
+    {% for slot in lot.spots %}
        <li>
-        Slot{{slot.slot_id}}-
-        {% if slot.occupied %}
-          Occupied by {{slot.vehicle_number}}
+         Slot{{slot.id}}-
+         {% if slot.status == 'O'%}
+             Occupied
+        {% elif slot.status == 'R'%}
+             Reserved
         {% else %}
            free
         {% endif %}
        </li>
-      {% endfor %}
-</ul>
-{% endblock %}
+    {% endfor %}
+  </ul>
+{% endfor %}
+{%endblock%}

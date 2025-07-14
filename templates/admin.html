@@ -1,7 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
 <h2> Admin Panel </h2>
-<a href = "{{url_for ('manage_spots', lot_id = 1)}}"Manage Spots</a>
 
 <table border = "1">
     <tr>
@@ -21,7 +20,36 @@
     </tr>
     {% endfor %}
 </table>
-<form method = "POST" action = "{{ url_for('reset_records')}}">
-  <button type = "submit">Reset All Data </button>
+<hr>
+<h3> All Parking Lots and Slots </h3>
+{% for lot in lots %}
+<h4>{{lot,name}}</h4>
+<p> Total Slots: {{lot.spots| length }}</p>
+<ul>
+    {% for spot in lot.spots %}
+      <li>
+        slot {{ spot.id }} - 
+        {% if spot.status == 'A' %}
+           Available
+        {% elif spot.status == 'R'%}
+           Reserved
+        {% elif spot.status == 'O'%}
+           Occupied
+        {% else %}
+            Unknown
+        {% endif %}
+      </li>
+    {% endfor %}
+ </ul>
+ <form method="GET" action="{{ url_for('manage_spots', lot_id=lot.id) }}">
+    <button type="submit">Manage Spots for {{ lot.name }}</button>
+  </form>
+  <hr>
+{% endfor %}
+
+<!-- Reset Button -->
+<form method="POST" action="{{ url_for('reset_records') }}">
+  <button type="submit">🔄 Reset All Data</button>
 </form>
+
 {% endblock %}

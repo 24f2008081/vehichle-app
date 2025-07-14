@@ -34,15 +34,15 @@ class ParkingLot(db.Model):
     id = db.Column(db.Integer, primary_key = True)
     name = db.Column(db.String(100), nullable = False)
     address = db.Column(db.String(200))
-    pin_code = db.Column(db.String(10))
-    max_spots = db.Column(db.Integer)
+    pincode = db.Column(db.String(10))
+    max_spots = db.Column(db.Integer, default = 0)
     price_per_hour = db.Column(db.Float) 
     spots = db.relationship('ParkingSpot',backref = 'lot',lazy = True)   
 class ParkingSpot(db.Model):
     id = db.Column(db.Integer,primary_key = True)
     lot_id = db.Column(db.Integer,db.ForeignKey('parking_lot.id'),nullable = False)
     status = db.Column(db.String(1),default='A')
-    reservations = db.relationship('Reservation',back_populates= 'spot')
+    reservations = db.relationship('Reservation',back_populates= 'spot', lazy = True)
 class Reservation(db.Model):
     id = db.Column(db.Integer , primary_key = True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable = False)
